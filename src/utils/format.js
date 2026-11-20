@@ -11,6 +11,7 @@ const CATEGORY_ICONS = {
   'Physiotherapists': '🩹',
   'Nutritionists': '🥗',
   'Wellness Counsellors': '🧠',
+  'Fashion Designers / Stylists': '👗',
 };
 
 export function categoryIcon(name) {
