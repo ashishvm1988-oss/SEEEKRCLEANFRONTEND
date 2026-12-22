@@ -152,3 +152,63 @@ export const api = {
   cancelBooking: (id) => request('/schedule/cancel', { method: 'POST', body: { id } }),
   getMyBookings: () => request('/schedule/bookings/mine'),
 };
+
+// --- admin dashboard ---
+// Separate token/JWT from the regular user session (signed with ADMIN_KEY,
+// not SIGNKEY on the backend) — kept under its own localStorage key and its
+// own tiny request helper so it never gets mixed up with a customer/provider
+// login, and a customer logging out doesn't accidentally clear an admin
+// session or vice versa.
+
+const ADMIN_TOKEN_KEY = 'seeekr_admin_token';
+
+export function getAdminToken() {
+  return localStorage.getItem(ADMIN_TOKEN_KEY);
+}
+
+export function setAdminToken(token) {
+  if (token) localStorage.setItem(ADMIN_TOKEN_KEY, token);
+  else localStorage.removeItem(ADMIN_TOKEN_KEY);
+}
+
+async function adminRequest(path, { method = 'GET', body } = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  const token = getAdminToken();
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+
+  let res;
+  try {
+    res = await fetch(`${BASE_URL}${path}`, {
+      method,
+      headers,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch (networkErr) {
+    throw new Error('Could not reach the server. Check your connection and try again.');
+  }
+
+  let payload = null;
+  try {
+    payload = await res.json();
+  } catch {
+    // no/invalid JSON body — fall through, res.ok check below handles it
+  }
+
+  if (!res.ok) {
+    const message =
+      payload?.message ||
+      (typeof payload?.error === 'string' ? payload.error : null) ||
+      `Something went wrong (${res.status}).`;
+    const err = new Error(message);
+    err.status = res.status;
+    throw err;
+  }
+
+  return payload?.data;
+}
+
+export const adminApi = {
+  login: (userName, password) =>
+    adminRequest('/admin_users/login', { method: 'POST', body: { user_name: userName, password } }),
+  getActivity: () => adminRequest('/admin_users/activity'),
+};
