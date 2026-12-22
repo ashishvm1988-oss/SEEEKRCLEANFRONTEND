@@ -11,6 +11,8 @@ import ProviderProfile from './pages/ProviderProfile';
 import ChatList from './pages/ChatList';
 import ChatThread from './pages/ChatThread';
 import Account from './pages/Account';
+import AdminLogin from './pages/AdminLogin';
+import AdminActivity from './pages/AdminActivity';
 
 export default function App() {
   return (
@@ -20,6 +22,10 @@ export default function App() {
       <Route path="/signup" element={<Signup />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
+
+      {/* Internal/unlinked — no nav entry points here */}
+      <Route path="/admin/login" element={<AdminLogin />} />
+      <Route path="/admin" element={<AdminActivity />} />
 
       <Route element={<Layout />}>
         <Route path="/home" element={<Home />} />
