@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { adminApi, getAdminToken, setAdminToken } from '../api/client';
 import { ErrorBanner, Spinner, EmptyState } from '../components/Feedback';
@@ -17,6 +17,12 @@ export default function AdminActivity() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  // Clicking a stat tile that corresponds to an event type (bookings,
+  // messages, signups) filters the feed below to just that type, so
+  // "what have people booked" is one click away instead of scrolling
+  // through everything. No backend change needed — the feed already
+  // carries full event details, this just filters client-side.
+  const [filter, setFilter] = useState(null);
 
   useEffect(() => {
     if (!getAdminToken()) {
@@ -50,6 +56,15 @@ export default function AdminActivity() {
     navigate('/admin/login', { replace: true });
   }
 
+  function toggleFilter(type) {
+    setFilter(current => (current === type ? null : type));
+  }
+
+  const visibleEvents = useMemo(() => {
+    if (!data) return [];
+    return filter ? data.events.filter(e => e.type === filter) : data.events;
+  }, [data, filter]);
+
   return (
     <div className="app-shell">
       <div className="screen">
@@ -77,23 +92,67 @@ export default function AdminActivity() {
               <StatTile label="Total users" value={data.counts.total_users} />
               <StatTile label="Customers" value={data.counts.total_customers} />
               <StatTile label="Providers" value={data.counts.total_providers} />
-              <StatTile label="Signups today" value={data.counts.signups_today} />
+              <StatTile
+                label="Signups today"
+                value={data.counts.signups_today}
+                active={filter === 'signup'}
+                onClick={() => toggleFilter('signup')}
+              />
               <StatTile label="Active today" value={data.counts.active_today} />
               <StatTile label="Returning users" value={data.counts.returning_users} />
-              <StatTile label="Messages" value={data.counts.total_messages} />
-              <StatTile label="Messages today" value={data.counts.messages_today} />
-              <StatTile label="Bookings" value={data.counts.total_bookings} />
+              <StatTile
+                label="Messages"
+                value={data.counts.total_messages}
+                active={filter === 'message'}
+                onClick={() => toggleFilter('message')}
+              />
+              <StatTile
+                label="Messages today"
+                value={data.counts.messages_today}
+                active={filter === 'message'}
+                onClick={() => toggleFilter('message')}
+              />
+              <StatTile
+                label="Bookings"
+                value={data.counts.total_bookings}
+                active={filter === 'booking'}
+                onClick={() => toggleFilter('booking')}
+              />
             </div>
 
-            <div style={{ fontWeight: 700, marginBottom: 8 }}>Recent activity</div>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: 8,
+              }}
+            >
+              <div style={{ fontWeight: 700 }}>
+                {filter ? `Recent activity — ${TYPE_LABEL[filter].toLowerCase()}s only` : 'Recent activity'}
+              </div>
+              {filter && (
+                <button
+                  className="btn"
+                  onClick={() => setFilter(null)}
+                  style={{ fontSize: 12, padding: '4px 10px' }}
+                >
+                  Show all
+                </button>
+              )}
+            </div>
 
-            {data.events.length === 0 && (
-              <EmptyState glyph="📭" title="No activity yet" subtitle="Signups and messages will show up here." />
+            {visibleEvents.length === 0 && (
+              <EmptyState
+                glyph="📭"
+                title={filter ? `No ${filter}s yet` : 'No activity yet'}
+                subtitle="Signups, messages and bookings will show up here."
+              />
             )}
 
-            {data.events.length > 0 && (
+            {visibleEvents.length > 0 && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {data.events.map((e, i) => (
+                {visibleEvents.map((e, i) => (
                   <div
                     key={i}
                     style={{
@@ -125,14 +184,18 @@ export default function AdminActivity() {
   );
 }
 
-function StatTile({ label, value }) {
+function StatTile({ label, value, onClick, active }) {
+  const clickable = typeof onClick === 'function';
   return (
     <div
+      onClick={onClick}
       style={{
         padding: '14px 12px',
         borderRadius: 12,
-        background: 'var(--surface)',
+        background: active ? 'var(--accent-soft)' : 'var(--surface)',
+        border: active ? '1px solid var(--accent)' : '1px solid transparent',
         textAlign: 'center',
+        cursor: clickable ? 'pointer' : 'default',
       }}
     >
       <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--accent)' }}>{value ?? 0}</div>
