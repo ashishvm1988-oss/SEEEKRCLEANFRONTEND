@@ -56,8 +56,15 @@ export default function AdminActivity() {
     navigate('/admin/login', { replace: true });
   }
 
-  function toggleFilter(type) {
-    setFilter(current => (current === type ? null : type));
+  // Tile clicks only ever narrow the feed to that type — they never clear
+  // the filter on a second click. Clicking "Messages" again while already
+  // filtered to messages used to reset to the combined feed (signups +
+  // messages + bookings), which reads as "the messages filter is now
+  // showing signups" since whichever type has the most recent entries
+  // dominates the top of that list. "Show all" is the one and only way
+  // back to the combined view now, so there's no ambiguity.
+  function applyFilter(type) {
+    setFilter(type);
   }
 
   const visibleEvents = useMemo(() => {
@@ -96,7 +103,7 @@ export default function AdminActivity() {
                 label="Signups today"
                 value={data.counts.signups_today}
                 active={filter === 'signup'}
-                onClick={() => toggleFilter('signup')}
+                onClick={() => applyFilter('signup')}
               />
               <StatTile label="Active today" value={data.counts.active_today} />
               <StatTile label="Returning users" value={data.counts.returning_users} />
@@ -104,19 +111,19 @@ export default function AdminActivity() {
                 label="Messages"
                 value={data.counts.total_messages}
                 active={filter === 'message'}
-                onClick={() => toggleFilter('message')}
+                onClick={() => applyFilter('message')}
               />
               <StatTile
                 label="Messages today"
                 value={data.counts.messages_today}
                 active={filter === 'message'}
-                onClick={() => toggleFilter('message')}
+                onClick={() => applyFilter('message')}
               />
               <StatTile
                 label="Bookings"
                 value={data.counts.total_bookings}
                 active={filter === 'booking'}
-                onClick={() => toggleFilter('booking')}
+                onClick={() => applyFilter('booking')}
               />
             </div>
 
