@@ -78,6 +78,8 @@ export default function AdminActivity() {
               <StatTile label="Customers" value={data.counts.total_customers} />
               <StatTile label="Providers" value={data.counts.total_providers} />
               <StatTile label="Signups today" value={data.counts.signups_today} />
+              <StatTile label="Active today" value={data.counts.active_today} />
+              <StatTile label="Returning users" value={data.counts.returning_users} />
               <StatTile label="Messages" value={data.counts.total_messages} />
               <StatTile label="Messages today" value={data.counts.messages_today} />
               <StatTile label="Bookings" value={data.counts.total_bookings} />
